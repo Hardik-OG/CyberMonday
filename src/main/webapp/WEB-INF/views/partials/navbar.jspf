@@ -1,0 +1,54 @@
+<%@ page import="com.cybermonday.model.User" %>
+<%@ page import="com.cybermonday.util.HtmlUtil" %>
+<%@ page import="com.cybermonday.util.CsrfUtil" %>
+<%
+    User navUser = (User) request.getAttribute("loggedInUser");
+    Integer navCartCountObj = (Integer) request.getAttribute("cartCount");
+    int navCartCount = navCartCountObj != null ? navCartCountObj : 0;
+    String navCsrf = (String) request.getAttribute("csrfToken");
+    if (navCsrf == null || navCsrf.isBlank()) {
+        navCsrf = CsrfUtil.getOrCreateToken(request);
+    }
+    String ctx = request.getContextPath();
+%>
+<div class="announcement">
+    <span>⚡ CYBER MONDAY IS HERE &nbsp; • &nbsp; <strong>Exceptional deals. Limited-time prices.</strong></span>
+    <span class="countdown-pill" id="dealCountdown" aria-live="polite">Ends in 23:59:59</span>
+</div>
+
+<header class="navbar">
+    <div class="nav-inner">
+        <a class="logo" href="<%= ctx %>/products">Cyber<span>Monday.</span></a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+            <a href="<%= ctx %>/products">Storefront</a>
+            <a href="<%= ctx %>/products#featured">Featured Deals</a>
+            <a href="<%= ctx %>/products#deals">Collection</a>
+            <% if (navUser != null && navUser.isAdmin()) { %>
+                <a href="<%= ctx %>/admin/analytics">Admin Analytics</a>
+            <% } %>
+        </nav>
+
+        <div class="nav-actions">
+            <a class="nav-badge" href="<%= ctx %>/cart" aria-label="Shopping cart">
+                🛒 Cart (<span id="navCartCount"><%= navCartCount %></span>)
+            </a>
+
+            <% if (navUser != null) { %>
+                <a class="nav-pill" href="<%= ctx %>/dashboard">
+                    👤 <%= HtmlUtil.escapeHtml(navUser.getName()) %>
+                </a>
+                <% if (navUser.isAdmin()) { %>
+                    <a class="nav-pill primary" href="<%= ctx %>/admin/analytics">📊 Analytics</a>
+                <% } %>
+                <form class="nav-logout-form" method="post" action="<%= ctx %>/logout">
+                    <input type="hidden" name="csrfToken" value="<%= HtmlUtil.escapeHtml(navCsrf) %>">
+                    <button type="submit" class="nav-pill">Sign out</button>
+                </form>
+            <% } else { %>
+                <a class="nav-pill" href="<%= ctx %>/login">Sign in</a>
+                <a class="nav-pill primary" href="<%= ctx %>/register">Create account</a>
+            <% } %>
+        </div>
+    </div>
+</header>
