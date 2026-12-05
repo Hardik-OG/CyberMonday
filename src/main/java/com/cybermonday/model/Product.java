@@ -1,5 +1,9 @@
 package com.cybermonday.model;
 
+import com.cybermonday.util.PriceUtil;
+
+import java.math.BigDecimal;
+
 public class Product {
 
     private int id;
@@ -9,6 +13,7 @@ public class Product {
     private double discount;
     private int stock;
     private Integer categoryId;
+    private String categoryName;
     private String image;
 
     public Product() {
@@ -95,11 +100,39 @@ public class Product {
         this.categoryId = categoryId;
     }
 
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    public void setCategoryName(String categoryName) {
+        this.categoryName = categoryName;
+    }
+
     public String getImage() {
         return image;
     }
 
     public void setImage(String image) {
         this.image = image;
+    }
+
+    public BigDecimal getPriceDecimal() {
+        return PriceUtil.toMoney(price);
+    }
+
+    public BigDecimal getDiscountPercentDecimal() {
+        return PriceUtil.clampDiscount(discount);
+    }
+
+    public BigDecimal getDiscountedPriceDecimal() {
+        return PriceUtil.calculateDiscountedPrice(price, discount);
+    }
+
+    public BigDecimal getSavingsDecimal() {
+        return PriceUtil.calculateSavings(price, discount);
+    }
+
+    public boolean isInStock() {
+        return stock > 0;
     }
 }

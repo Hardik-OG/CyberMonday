@@ -1,5 +1,7 @@
 package com.cybermonday.model;
 
+import java.sql.Timestamp;
+
 public class User {
 
     private int id;
@@ -7,6 +9,7 @@ public class User {
     private String email;
     private String password;
     private String role;
+    private Timestamp createdAt;
 
     public User() {
     }
@@ -64,5 +67,22 @@ public class User {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public Timestamp getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Timestamp createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public boolean isAdmin() {
+        return "ADMIN".equalsIgnoreCase(role);
+    }
+
+    @Override
+    public String toString() {
+        return "User{id=" + id + ", name='" + name + "', email='" + email + "', role='" + role + "'}";
     }
 }

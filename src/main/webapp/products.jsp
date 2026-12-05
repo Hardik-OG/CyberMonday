@@ -1,74 +1,20 @@
 <%@ page import="java.util.List" %>
 <%@ page import="java.util.Locale" %>
 <%@ page import="com.cybermonday.model.Product" %>
+<%@ page import="com.cybermonday.model.Category" %>
+<%@ page import="com.cybermonday.util.HtmlUtil" %>
+<%@ page import="com.cybermonday.util.PriceUtil" %>
+<%@ page import="com.cybermonday.util.ProductVisualUtil" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="true" %>
 
-<%!
-    private String escapeHtml(Object value) {
-        if (value == null) return "";
-
-        return value.toString()
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#39;");
-    }
-
-    private String getProductCategory(String name) {
-        String n = name == null ? "" : name.toLowerCase();
-
-        if (n.contains("headphone") || n.contains("watch")
-                || n.contains("phone") || n.contains("laptop")
-                || n.contains("computer") || n.contains("speaker")
-                || n.contains("keyboard")) {
-            return "Tech";
-        }
-
-        if (n.contains("shirt") || n.contains("shoe")
-                || n.contains("dress") || n.contains("jeans")) {
-            return "Fashion";
-        }
-
-        if (n.contains("lamp") || n.contains("chair")
-                || n.contains("table") || n.contains("home")) {
-            return "Home";
-        }
-
-        if (n.contains("wash") || n.contains("cream")
-                || n.contains("beauty") || n.contains("skin")) {
-            return "Beauty";
-        }
-
-        if (n.contains("book")) {
-            return "Books";
-        }
-
-        return "Other";
-    }
-
-    private String getProductEmoji(String name) {
-        String n = name == null ? "" : name.toLowerCase();
-
-        if (n.contains("headphone")) return "🎧";
-        if (n.contains("watch")) return "⌚";
-        if (n.contains("shirt")) return "👕";
-        if (n.contains("shoe")) return "👟";
-        if (n.contains("lamp")) return "💡";
-        if (n.contains("wash")) return "🧴";
-        if (n.contains("book")) return "📚";
-        if (n.contains("phone")) return "📱";
-        if (n.contains("laptop")) return "💻";
-        if (n.contains("chair")) return "🪑";
-        if (n.contains("speaker")) return "🔊";
-
-        return "🛍️";
-    }
-%>
-
 <%
-    List<Product> products =
-            (List<Product>) request.getAttribute("products");
+    List<Product> products = (List<Product>) request.getAttribute("products");
+    List<Product> featuredDeals = (List<Product>) request.getAttribute("featuredDeals");
+    List<Product> recentlyViewed = (List<Product>) request.getAttribute("recentlyViewed");
+    List<Category> categories = (List<Category>) request.getAttribute("categories");
+    String errorMessage = (String) request.getAttribute("errorMessage");
+    String activeSort = (String) request.getAttribute("activeSort");
+    if (activeSort == null) activeSort = "featured";
 %>
 
 <!DOCTYPE html>
@@ -76,741 +22,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>CyberMonday — Unmissable Deals</title>
-
-    <style>
-        :root {
-            --ink: #17162b;
-            --muted: #77768b;
-            --purple: #6741d9;
-            --purple-dark: #4e2ab7;
-            --lavender: #f1edff;
-            --border: #eae8f1;
-            --background: #faf9fd;
-            --orange: #ff9f43;
-            --green: #12805c;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            color: var(--ink);
-            background: var(--background);
-            font-family: Inter, "Segoe UI", Arial, sans-serif;
-        }
-
-        button, input {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        .announcement {
-            background: #19152f;
-            color: #fff;
-            text-align: center;
-            padding: 11px 15px;
-            font-size: 12px;
-            letter-spacing: .3px;
-        }
-
-        .announcement strong {
-            color: #ffca76;
-        }
-
-        .navbar {
-            background: #fff;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .nav-inner {
-            max-width: 1440px;
-            margin: auto;
-            min-height: 82px;
-            padding: 0 36px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 25px;
-        }
-
-        .logo {
-            font-size: 25px;
-            font-weight: 850;
-            letter-spacing: -1.2px;
-            white-space: nowrap;
-        }
-
-        .logo span {
-            color: var(--purple);
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 30px;
-        }
-
-        .nav-links a {
-            color: #55546b;
-            font-size: 13px;
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        .nav-links a:hover {
-            color: var(--purple);
-        }
-
-        .nav-badge {
-            border-radius: 999px;
-            padding: 10px 15px;
-            background: var(--lavender);
-            color: var(--purple);
-            font-size: 12px;
-            font-weight: 750;
-            white-space: nowrap;
-        }
-
-        main {
-            max-width: 1440px;
-            margin: auto;
-            padding: 30px 36px 60px;
-        }
-
-        .hero {
-            position: relative;
-            overflow: hidden;
-            min-height: 320px;
-            border-radius: 26px;
-            padding: 48px 55px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 25px;
-            color: #fff;
-            background:
-                radial-gradient(circle at 82% 15%,
-                    #9a7bff 0, transparent 28%),
-                linear-gradient(120deg, #22134c, #5731b5 65%, #7655e8);
-        }
-
-        .hero::after {
-            content: "";
-            position: absolute;
-            width: 360px;
-            height: 360px;
-            right: -95px;
-            bottom: -210px;
-            border: 1px solid #ffffff32;
-            border-radius: 50%;
-            box-shadow: 0 0 0 35px #ffffff0a,
-                        0 0 0 75px #ffffff08;
-        }
-
-        .hero-content {
-            max-width: 620px;
-            position: relative;
-            z-index: 1;
-        }
-
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            border: 1px solid #ffffff36;
-            background: #ffffff13;
-            border-radius: 99px;
-            padding: 9px 13px;
-            color: #e8deff;
-            font-size: 11px;
-            font-weight: 750;
-            letter-spacing: 1.2px;
-        }
-
-        .hero h1 {
-            margin: 22px 0 14px;
-            font-size: clamp(35px, 4.5vw, 57px);
-            line-height: 1.05;
-            letter-spacing: -2px;
-        }
-
-        .hero h1 span {
-            color: #ffcf84;
-        }
-
-        .hero p {
-            color: #e3dcf8;
-            font-size: 15px;
-            line-height: 1.8;
-            max-width: 480px;
-        }
-
-        .hero-actions {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-top: 25px;
-        }
-
-        .hero-btn {
-            display: inline-block;
-            border-radius: 10px;
-            padding: 13px 19px;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 750;
-        }
-
-        .hero-btn.primary {
-            color: #261747;
-            background: #fff;
-        }
-
-        .hero-btn.secondary {
-            color: #fff;
-            border: 1px solid #ffffff50;
-        }
-
-        .hero-art {
-            position: relative;
-            z-index: 1;
-            width: 235px;
-            height: 220px;
-            flex-shrink: 0;
-            display: grid;
-            place-items: center;
-            border: 1px solid #ffffff35;
-            border-radius: 30px;
-            background: linear-gradient(145deg,
-                #ffffff28, #ffffff09);
-            transform: rotate(3deg);
-        }
-
-        .hero-art .big-icon {
-            font-size: 102px;
-            filter: drop-shadow(0 20px 24px #160d4a50);
-        }
-
-        .hero-art .floating {
-            position: absolute;
-            right: -18px;
-            top: 21px;
-            transform: rotate(-3deg);
-            padding: 13px 15px;
-            border-radius: 12px;
-            background: #ffce84;
-            color: #35204a;
-            box-shadow: 0 9px 28px #170d4040;
-            font-size: 12px;
-            font-weight: 850;
-        }
-
-        .benefits {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            margin: 25px 0 40px;
-        }
-
-        .benefit {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            padding: 18px;
-        }
-
-        .benefit-icon {
-            width: 43px;
-            height: 43px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-            border-radius: 12px;
-            background: var(--lavender);
-            font-size: 20px;
-        }
-
-        .benefit strong {
-            display: block;
-            font-size: 13px;
-            margin-bottom: 4px;
-        }
-
-        .benefit small {
-            font-size: 11px;
-            color: var(--muted);
-        }
-
-        .section-heading {
-            display: flex;
-            align-items: end;
-            justify-content: space-between;
-            gap: 20px;
-            flex-wrap: wrap;
-            margin-bottom: 22px;
-        }
-
-        .section-heading h2 {
-            margin: 0;
-            font-size: 28px;
-            letter-spacing: -.8px;
-        }
-
-        .section-heading p {
-            margin: 8px 0 0;
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .count-pill {
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 99px;
-            padding: 10px 14px;
-            font-size: 12px;
-            color: #55546b;
-        }
-
-        .toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-            margin-bottom: 25px;
-        }
-
-        .filters {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .filter-btn {
-            border: 1px solid var(--border);
-            background: #fff;
-            color: #5e5d70;
-            border-radius: 99px;
-            padding: 10px 16px;
-            font-size: 12px;
-            font-weight: 700;
-            transition: .2s;
-        }
-
-        .filter-btn:hover,
-        .filter-btn.active {
-            background: var(--purple);
-            border-color: var(--purple);
-            color: #fff;
-        }
-
-        .search-box {
-            width: min(100%, 300px);
-            position: relative;
-        }
-
-        .search-box span {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-
-        .search-box input {
-            width: 100%;
-            border: 1px solid var(--border);
-            background: #fff;
-            border-radius: 11px;
-            padding: 13px 15px 13px 42px;
-            outline: none;
-            font-size: 12px;
-        }
-
-        .search-box input:focus {
-            border-color: var(--purple);
-            box-shadow: 0 0 0 3px #6741d918;
-        }
-
-
-
-        .product-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 20px;
-            align-items: stretch;
-            width: 100%;
-        }
-
-        .product-card {
-            min-width: 0;
-            width: 100%;
-            box-sizing: border-box;
-            overflow: hidden;
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: 18px;
-            transition: transform .2s, box-shadow .2s;
-        }
-
-
-        .product-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 18px 38px #21144a10;
-        }
-
-        .product-visual {
-            position: relative;
-            min-height: 190px;
-            margin: 10px 10px 0;
-            display: grid;
-            place-items: center;
-            overflow: hidden;
-            border-radius: 12px;
-            background:
-                radial-gradient(circle at 50% 45%,
-                    #ffffff 0, #ffffff90 29%, transparent 62%),
-                linear-gradient(135deg, #f0ebff, #f9f6ff);
-        }
-
-        .product-emoji {
-            font-size: 76px;
-            filter: drop-shadow(0 14px 12px #20124d20);
-            transition: transform .25s;
-        }
-
-        .product-card:hover .product-emoji {
-            transform: scale(1.09) rotate(-3deg);
-        }
-
-        .sale-badge {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            padding: 7px 9px;
-            border-radius: 7px;
-            background: #ffede5;
-            color: #c14c27;
-            font-size: 10px;
-            font-weight: 850;
-        }
-
-        .visual-label {
-            position: absolute;
-            right: 11px;
-            bottom: 11px;
-            color: #8c7ab7;
-            font-size: 10px;
-            font-weight: 750;
-            letter-spacing: 1px;
-        }
-
-        .product-info {
-            padding: 18px;
-        }
-
-        .product-category {
-            color: var(--purple);
-            font-size: 10px;
-            font-weight: 850;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .product-title {
-            min-height: 42px;
-            margin: 9px 0 6px;
-            font-size: 16px;
-            line-height: 1.35;
-            letter-spacing: -.3px;
-        }
-
-        .product-description {
-            min-height: 33px;
-            margin: 0 0 17px;
-            color: var(--muted);
-            font-size: 11px;
-            line-height: 1.6;
-        }
-
-        .price-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: baseline;
-            gap: 8px;
-        }
-
-        .current-price {
-            font-size: 22px;
-            font-weight: 850;
-            letter-spacing: -.6px;
-        }
-
-        .old-price {
-            color: #9996aa;
-            font-size: 12px;
-            text-decoration: line-through;
-        }
-
-        .saving {
-            margin-top: 8px;
-            color: var(--green);
-            font-size: 11px;
-            font-weight: 750;
-        }
-
-        .stock-row {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            color: var(--muted);
-            font-size: 11px;
-            margin-top: 13px;
-        }
-
-        .stock-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #19a775;
-        }
-
-        .stock-dot.low {
-            background: #f59e0b;
-        }
-
-        .product-actions {
-            padding: 0 18px 18px;
-        }
-
-        .details-btn {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ded5ff;
-            border-radius: 10px;
-            background: #f5f2ff;
-            color: var(--purple);
-            font-size: 12px;
-            font-weight: 800;
-            transition: .2s;
-        }
-
-        .details-btn:hover {
-            background: var(--purple);
-            border-color: var(--purple);
-            color: #fff;
-        }
-
-        .empty-state {
-            display: none;
-            background: #fff;
-            border: 1px dashed #d7d0e9;
-            padding: 45px 20px;
-            border-radius: 16px;
-            text-align: center;
-            color: var(--muted);
-            grid-column: 1 / -1;
-        }
-
-        .empty-state strong {
-            display: block;
-            color: var(--ink);
-            font-size: 18px;
-            margin-bottom: 8px;
-        }
-
-        .footer {
-            margin-top: 55px;
-            padding: 25px 0 0;
-            border-top: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 12px;
-            color: var(--muted);
-            font-size: 11px;
-        }
-
-        .footer strong { color: var(--purple); }
-
-        .modal-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 100;
-            padding: 20px;
-            align-items: center;
-            justify-content: center;
-            background: #1510279c;
-            backdrop-filter: blur(5px);
-        }
-
-        .modal-backdrop.open { display: flex; }
-
-        .modal {
-            width: min(100%, 480px);
-            background: #fff;
-            border-radius: 23px;
-            padding: 28px;
-            box-shadow: 0 30px 100px #0004;
-        }
-
-        .modal-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .modal-top h2 {
-            margin: 0;
-            font-size: 21px;
-        }
-
-        .close-modal {
-            width: 36px;
-            height: 36px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #fff;
-        }
-
-        .modal-visual {
-            display: grid;
-            place-items: center;
-            margin: 20px 0;
-            min-height: 155px;
-            border-radius: 16px;
-            background: var(--lavender);
-            font-size: 75px;
-        }
-
-        .modal-description {
-            color: var(--muted);
-            line-height: 1.7;
-            font-size: 13px;
-        }
-
-        .modal-price {
-            font-size: 27px;
-            font-weight: 850;
-            margin-top: 15px;
-        }
-
-        .modal-stock {
-            font-size: 12px;
-            color: var(--green);
-            margin-top: 10px;
-        }
-
-        @media (max-width: 1100px) {
-            .product-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-            .nav-inner, main {
-                padding-left: 24px;
-                padding-right: 24px;
-            }
-        }
-
-        @media (max-width: 780px) {
-            .nav-links { display: none; }
-
-            .hero {
-                padding: 35px 27px;
-            }
-
-            .hero-art {
-                width: 155px;
-                height: 160px;
-            }
-
-            .hero-art .big-icon { font-size: 70px; }
-
-            .benefits {
-                grid-template-columns: 1fr;
-            }
-
-            .product-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 13px;
-            }
-
-            .product-visual { min-height: 145px; }
-            .product-emoji { font-size: 59px; }
-            .product-info { padding: 14px; }
-            .product-actions { padding: 0 14px 14px; }
-            .current-price { font-size: 19px; }
-        }
-
-        @media (max-width: 490px) {
-            .nav-inner {
-                min-height: 68px;
-                padding: 0 16px;
-            }
-
-            main { padding: 20px 14px 40px; }
-
-            .hero {
-                padding: 27px 22px;
-                min-height: 290px;
-            }
-
-            .hero-art { display: none; }
-            .hero h1 { font-size: 39px; }
-
-            .section-heading h2 { font-size: 24px; }
-
-            .product-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .product-visual { min-height: 190px; }
-            .product-emoji { font-size: 75px; }
-            .product-title, .product-description { min-height: 0; }
-
-            .toolbar, .search-box {
-                width: 100%;
-            }
-
-            .filters { width: 100%; }
-            .filter-btn { padding: 9px 12px; }
-        }
-    </style>
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/assets/css/cybermonday.css">
 </head>
-
 <body>
 
-<div class="announcement">
-    ⚡ CYBER MONDAY IS HERE &nbsp; • &nbsp;
-    <strong>Exceptional deals. Limited-time prices.</strong>
-</div>
-
-<header class="navbar">
-    <div class="nav-inner">
-        <div class="logo">Cyber<span>Monday.</span></div>
-
-        <nav class="nav-links">
-            <a href="<%= request.getContextPath() %>/">Home</a>
-            <a href="#deals">Shop deals</a>
-            <a href="#benefits">Why shop with us?</a>
-        </nav>
-
-        <div class="nav-badge">✦ SALE IS LIVE</div>
-    </div>
-</header>
+<%@ include file="/WEB-INF/views/partials/navbar.jspf" %>
 
 <main>
+
+    <% if (errorMessage != null && !errorMessage.isBlank()) { %>
+        <div class="alert alert-error" role="alert">
+            <span style="font-size: 20px;">⚠️</span>
+            <div>
+                <strong>Database Notice:</strong> <%= HtmlUtil.escapeHtml(errorMessage) %>
+            </div>
+        </div>
+    <% } %>
 
     <section class="hero">
         <div class="hero-content">
@@ -856,7 +84,7 @@
             <div class="benefit-icon">✦</div>
             <div>
                 <strong>Clear, honest pricing</strong>
-                <small>Prices and discounts shown together</small>
+                <small>Exact discounts and savings shown upfront</small>
             </div>
         </div>
 
@@ -864,10 +92,40 @@
             <div class="benefit-icon">✓</div>
             <div>
                 <strong>Shop with confidence</strong>
-                <small>Check availability before choosing</small>
+                <small>Real-time stock check and instant checkout</small>
             </div>
         </div>
     </section>
+
+    <% if (featuredDeals != null && !featuredDeals.isEmpty()) { %>
+    <section class="featured-section" id="featured">
+        <div class="section-heading">
+            <div>
+                <h2>Top CyberMonday Picks</h2>
+                <p>Highest-discount in-stock items curated for you.</p>
+            </div>
+        </div>
+
+        <div class="featured-grid">
+            <% for (Product deal : featuredDeals) {
+                String dealName = deal.getName() == null ? "Product" : deal.getName();
+            %>
+            <a class="featured-card" href="<%= ctx %>/product?id=<%= deal.getId() %>">
+                <div class="featured-emoji"><%= ProductVisualUtil.getEmoji(dealName) %></div>
+                <div class="featured-meta">
+                    <span class="featured-tag">
+                        <%= String.format(Locale.US, "%.0f", deal.getDiscount()) %>% OFF
+                    </span>
+                    <h3><%= HtmlUtil.escapeHtml(dealName) %></h3>
+                    <div class="featured-price">
+                        <%= HtmlUtil.escapeHtml(PriceUtil.formatInr(deal.getDiscountedPriceDecimal())) %>
+                    </div>
+                </div>
+            </a>
+            <% } %>
+        </div>
+    </section>
+    <% } %>
 
     <section id="deals">
         <div class="section-heading">
@@ -882,21 +140,41 @@
         </div>
 
         <div class="toolbar">
-            <div class="filters">
+            <div class="filters" role="group" aria-label="Filter by category">
                 <button class="filter-btn active" data-filter="All">All deals</button>
-                <button class="filter-btn" data-filter="Tech">Technology</button>
-                <button class="filter-btn" data-filter="Fashion">Fashion</button>
-                <button class="filter-btn" data-filter="Home">Home</button>
-                <button class="filter-btn" data-filter="Beauty">Beauty</button>
-                <button class="filter-btn" data-filter="Books">Books</button>
+                <% if (categories != null && !categories.isEmpty()) {
+                    for (Category cat : categories) { %>
+                        <button class="filter-btn" data-filter="<%= HtmlUtil.escapeHtml(cat.getName()) %>">
+                            <%= HtmlUtil.escapeHtml(cat.getName()) %>
+                        </button>
+                <%  }
+                } else { %>
+                    <button class="filter-btn" data-filter="Technology">Technology</button>
+                    <button class="filter-btn" data-filter="Fashion">Fashion</button>
+                    <button class="filter-btn" data-filter="Home">Home</button>
+                    <button class="filter-btn" data-filter="Beauty">Beauty</button>
+                    <button class="filter-btn" data-filter="Books">Books</button>
+                <% } %>
             </div>
 
-            <label class="search-box">
-                <span>⌕</span>
-                <input type="search" id="productSearch"
-                       placeholder="Search products..."
-                       aria-label="Search products">
-            </label>
+            <div class="toolbar-controls">
+                <form method="get" action="<%= ctx %>/products" style="margin:0;">
+                    <select class="sort-select" name="sort" aria-label="Sort products" onchange="this.form.submit()">
+                        <option value="featured" <%= "featured".equals(activeSort) ? "selected" : "" %>>Sort: Featured</option>
+                        <option value="discount-desc" <%= "discount-desc".equals(activeSort) ? "selected" : "" %>>Biggest Discount</option>
+                        <option value="price-asc" <%= "price-asc".equals(activeSort) ? "selected" : "" %>>Price: Low to High</option>
+                        <option value="price-desc" <%= "price-desc".equals(activeSort) ? "selected" : "" %>>Price: High to Low</option>
+                        <option value="name-asc" <%= "name-asc".equals(activeSort) ? "selected" : "" %>>Name: A to Z</option>
+                    </select>
+                </form>
+
+                <label class="search-box">
+                    <span>⌕</span>
+                    <input type="search" id="productSearch"
+                           placeholder="Search products..."
+                           aria-label="Search products">
+                </label>
+            </div>
         </div>
 
         <div class="product-grid" id="productGrid">
@@ -904,68 +182,92 @@
             <% if (products != null && !products.isEmpty()) { %>
 
                 <% for (Product product : products) {
-                    String name = product.getName() == null
-                            ? "Product" : product.getName();
-
-                    String category = getProductCategory(name);
-                    String emoji = getProductEmoji(name);
-
-                    double originalPrice = product.getPrice();
-                    double discountPercent = product.getDiscount();
-                    double finalPrice = originalPrice * (1.0 - discountPercent / 100.0);
+                    String name = product.getName() == null ? "Product" : product.getName();
+                    String category = ProductVisualUtil.resolveCategory(product);
+                    String emoji = ProductVisualUtil.getEmoji(name);
                     int stockCount = product.getStock();
                 %>
 
                 <article class="product-card"
-                         data-name="<%= escapeHtml(name).toLowerCase(Locale.ROOT) %>"
-                         data-category="<%= category %>"
-                         data-description="<%= escapeHtml(product.getDescription()) %>"
+                         data-id="<%= product.getId() %>"
+                         data-name="<%= HtmlUtil.escapeHtml(name).toLowerCase(Locale.ROOT) %>"
+                         data-category="<%= HtmlUtil.escapeHtml(category) %>"
+                         data-description="<%= HtmlUtil.escapeHtml(product.getDescription()) %>"
                          data-price="<%= product.getPrice() %>"
                          data-discount="<%= product.getDiscount() %>"
-                         data-stock="<%= product.getStock() %>"
-                         data-title="<%= escapeHtml(name) %>"
+                         data-stock="<%= stockCount %>"
+                         data-title="<%= HtmlUtil.escapeHtml(name) %>"
                          data-emoji="<%= emoji %>">
 
-                    <div class="product-visual">
+                    <a class="product-visual" href="<%= ctx %>/product?id=<%= product.getId() %>">
                         <% if (product.getDiscount() > 0) { %>
                             <span class="sale-badge">
-                                <%= String.format(Locale.US, "%.0f",
-                                        product.getDiscount()) %>% OFF
+                                <%= String.format(Locale.US, "%.0f", product.getDiscount()) %>% OFF
                             </span>
                         <% } %>
 
                         <span class="product-emoji"><%= emoji %></span>
                         <span class="visual-label">CYBER PICK</span>
-                    </div>
+                    </a>
 
                     <div class="product-info">
-                        <div class="product-category"><%= category %></div>
+                        <div class="product-category"><%= HtmlUtil.escapeHtml(category) %></div>
 
                         <h3 class="product-title">
-                            <%= escapeHtml(name) %>
+                            <a href="<%= ctx %>/product?id=<%= product.getId() %>">
+                                <%= HtmlUtil.escapeHtml(name) %>
+                            </a>
                         </h3>
 
                         <p class="product-description">
-                            <%= escapeHtml(product.getDescription()) %>
+                            <%= HtmlUtil.escapeHtml(product.getDescription()) %>
                         </p>
 
                         <div class="price-row">
-                            <span class="current-price"></span>
-                            <span class="old-price"></span>
+                            <span class="current-price">
+                                <%= HtmlUtil.escapeHtml(PriceUtil.formatInr(product.getDiscountedPriceDecimal())) %>
+                            </span>
+                            <% if (product.getDiscount() > 0) { %>
+                                <span class="old-price">
+                                    <%= HtmlUtil.escapeHtml(PriceUtil.formatInr(product.getPriceDecimal())) %>
+                                </span>
+                            <% } %>
                         </div>
 
-                        <div class="saving"></div>
+                        <div class="saving">
+                            <% if (product.getDiscount() > 0) { %>
+                                You save <%= HtmlUtil.escapeHtml(PriceUtil.formatInr(product.getSavingsDecimal())) %>
+                            <% } else { %>
+                                Great everyday value
+                            <% } %>
+                        </div>
 
                         <div class="stock-row">
-                            <span class="stock-dot"></span>
-                            <span class="stock-text"></span>
+                            <span class="stock-dot <%= stockCount <= 0 ? "out" : (stockCount <= 5 ? "low" : "") %>"></span>
+                            <span class="stock-text">
+                                <% if (stockCount <= 0) { %>
+                                    Currently unavailable
+                                <% } else if (stockCount <= 5) { %>
+                                    Only <%= stockCount %> left
+                                <% } else { %>
+                                    In stock · <%= stockCount %> available
+                                <% } %>
+                            </span>
                         </div>
                     </div>
 
                     <div class="product-actions">
-                        <button class="details-btn" type="button">
-                            Explore this deal &nbsp; →
-                        </button>
+                        <form method="post" action="<%= ctx %>/cart" style="margin:0;">
+                            <input type="hidden" name="csrfToken" value="<%= HtmlUtil.escapeHtml(navCsrf) %>">
+                            <input type="hidden" name="action" value="add">
+                            <input type="hidden" name="productId" value="<%= product.getId() %>">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="returnTo" value="/cart">
+                            <button type="submit" class="add-cart-btn" <%= stockCount <= 0 ? "disabled" : "" %>>
+                                <%= stockCount <= 0 ? "Out of stock" : "Add to cart" %>
+                            </button>
+                        </form>
+                        <button class="details-btn" type="button" title="Quick Preview">Quick view</button>
                     </div>
                 </article>
 
@@ -987,7 +289,34 @@
         </div>
     </section>
 
+    <% if (recentlyViewed != null && !recentlyViewed.isEmpty()) { %>
+    <section class="featured-section" style="margin-top: 42px;">
+        <div class="section-heading">
+            <div>
+                <h2>Recently Viewed</h2>
+                <p>Pick up right where you left off.</p>
+            </div>
+        </div>
+        <div class="featured-grid">
+            <% for (Product recent : recentlyViewed) {
+                String rName = recent.getName() == null ? "Product" : recent.getName();
+            %>
+            <a class="featured-card" href="<%= ctx %>/product?id=<%= recent.getId() %>">
+                <div class="featured-emoji"><%= ProductVisualUtil.getEmoji(rName) %></div>
+                <div class="featured-meta">
+                    <span class="featured-tag"><%= HtmlUtil.escapeHtml(ProductVisualUtil.resolveCategory(recent)) %></span>
+                    <h3><%= HtmlUtil.escapeHtml(rName) %></h3>
+                    <div class="featured-price">
+                        <%= HtmlUtil.escapeHtml(PriceUtil.formatInr(recent.getDiscountedPriceDecimal())) %>
+                    </div>
+                </div>
+            </a>
+            <% } %>
+        </div>
+    </section>
+    <% } %>
 
+    <%@ include file="/WEB-INF/views/partials/footer.jspf" %>
 
 </main>
 
@@ -1007,6 +336,10 @@
         <div class="old-price" id="modalOldPrice"></div>
         <div class="saving" id="modalSaving"></div>
         <div class="modal-stock" id="modalStock"></div>
+
+        <div class="modal-actions">
+            <a id="modalDetailLink" class="btn btn-primary btn-full" href="#">Open full product page →</a>
+        </div>
     </div>
 </div>
 
@@ -1014,17 +347,14 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", function () {
-    const cards = Array.from(
-        document.querySelectorAll(".product-card")
-    );
-
+    const cards = Array.from(document.querySelectorAll(".product-card"));
     const searchInput = document.getElementById("productSearch");
     const filterButtons = document.querySelectorAll(".filter-btn");
     const countLabel = document.getElementById("productCount");
     const noResults = document.getElementById("noResults");
-
     const modal = document.getElementById("productModal");
     const closeModalButton = document.getElementById("closeModal");
+    const contextPath = "<%= HtmlUtil.escapeHtml(ctx) %>";
 
     let activeCategory = "all";
 
@@ -1037,64 +367,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }).format(amount);
     }
 
-    // Fill in prices, discounts, savings and stock from each product card.
-    cards.forEach(function (card) {
-        const originalPrice = Number(card.dataset.price) || 0;
-        const discount = Math.max(
-            0,
-            Math.min(100, Number(card.dataset.discount) || 0)
-        );
-        const stock = Number(card.dataset.stock) || 0;
-
-        const finalPrice = originalPrice * (1 - discount / 100);
-        const savedAmount = originalPrice - finalPrice;
-
-        const currentPrice = card.querySelector(".current-price");
-        const oldPrice = card.querySelector(".old-price");
-        const saving = card.querySelector(".saving");
-        const stockText = card.querySelector(".stock-text");
-        const stockDot = card.querySelector(".stock-dot");
-
-        if (currentPrice) {
-            currentPrice.textContent = formatCurrency(finalPrice);
-        }
-
-        if (oldPrice) {
-            oldPrice.textContent = discount > 0
-                ? formatCurrency(originalPrice)
-                : "";
-        }
-
-        if (saving) {
-            saving.textContent = discount > 0
-                ? "You save " + formatCurrency(savedAmount)
-                : "Great everyday value";
-        }
-
-        if (stockText) {
-            if (stock <= 0) {
-                stockText.textContent = "Currently unavailable";
-            } else if (stock <= 5) {
-                stockText.textContent = "Only " + stock + " left";
-            } else {
-                stockText.textContent =
-                    "In stock · " + stock + " available";
-            }
-        }
-
-        if (stockDot) {
-            stockDot.classList.toggle("low", stock > 0 && stock <= 5);
-            stockDot.style.backgroundColor =
-                stock <= 0 ? "#c34b5b" : "";
-        }
-    });
-
-    // Search and category filtering.
     function applyFilters() {
-        const query = searchInput
-            ? searchInput.value.trim().toLowerCase()
-            : "";
-
+        const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
         let visibleCount = 0;
 
         cards.forEach(function (card) {
@@ -1106,32 +380,20 @@ document.addEventListener("DOMContentLoaded", function () {
             ].join(" ").toLowerCase();
 
             const matchesSearch = searchableText.includes(query);
-
-            const category = (
-                card.dataset.category || ""
-            ).toLowerCase();
-
+            const category = (card.dataset.category || "").toLowerCase();
             const matchesCategory =
                 activeCategory === "all" ||
-                category === activeCategory;
+                category === activeCategory ||
+                (activeCategory === "technology" && category === "tech") ||
+                (activeCategory === "tech" && category === "technology");
 
             const visible = matchesSearch && matchesCategory;
-
             card.style.display = visible ? "" : "none";
-
-            if (visible) {
-                visibleCount++;
-            }
+            if (visible) visibleCount++;
         });
 
-        if (countLabel) {
-            countLabel.textContent = visibleCount;
-        }
-
-        if (noResults) {
-            noResults.style.display =
-                visibleCount === 0 ? "block" : "none";
-        }
+        if (countLabel) countLabel.textContent = visibleCount;
+        if (noResults) noResults.style.display = visibleCount === 0 ? "block" : "none";
     }
 
     if (searchInput) {
@@ -1140,61 +402,41 @@ document.addEventListener("DOMContentLoaded", function () {
 
     filterButtons.forEach(function (button) {
         button.addEventListener("click", function () {
-            filterButtons.forEach(function (item) {
-                item.classList.remove("active");
-            });
-
+            filterButtons.forEach(function (item) { item.classList.remove("active"); });
             button.classList.add("active");
-
-            activeCategory = (
-                button.dataset.filter || "all"
-            ).toLowerCase();
-
+            activeCategory = (button.dataset.filter || "all").toLowerCase();
             applyFilters();
         });
     });
 
-    // Product details popup.
     function openProductDetails(card) {
+        const id = card.dataset.id || "";
         const title = card.dataset.title || "Product";
         const description = card.dataset.description || "";
         const emoji = card.dataset.emoji || "🛍️";
         const originalPrice = Number(card.dataset.price) || 0;
-        const discount = Math.max(
-            0,
-            Math.min(100, Number(card.dataset.discount) || 0)
-        );
+        const discount = Math.max(0, Math.min(100, Number(card.dataset.discount) || 0));
         const stock = Number(card.dataset.stock) || 0;
         const finalPrice = originalPrice * (1 - discount / 100);
 
         document.getElementById("modalTitle").textContent = title;
-        document.getElementById("modalDescription").textContent =
-            description;
+        document.getElementById("modalDescription").textContent = description;
         document.getElementById("modalEmoji").textContent = emoji;
-        document.getElementById("modalPrice").textContent =
-            formatCurrency(finalPrice);
-
-        document.getElementById("modalOldPrice").textContent =
-            discount > 0 ? formatCurrency(originalPrice) : "";
-
-        document.getElementById("modalSaving").textContent =
-            discount > 0
-                ? "You save " +
-                    formatCurrency(originalPrice - finalPrice) +
-                    " (" + discount + "% off)"
-                : "Great everyday value";
-
-        document.getElementById("modalStock").textContent =
-            stock > 0
-                ? stock + " units in stock"
-                : "Currently unavailable";
+        document.getElementById("modalPrice").textContent = formatCurrency(finalPrice);
+        document.getElementById("modalOldPrice").textContent = discount > 0 ? formatCurrency(originalPrice) : "";
+        document.getElementById("modalSaving").textContent = discount > 0
+            ? "You save " + formatCurrency(originalPrice - finalPrice) + " (" + discount + "% off)"
+            : "Great everyday value";
+        document.getElementById("modalStock").textContent = stock > 0
+            ? stock + " units in stock"
+            : "Currently unavailable";
+        document.getElementById("modalDetailLink").href = contextPath + "/product?id=" + encodeURIComponent(id);
 
         modal.classList.add("open");
     }
 
     cards.forEach(function (card) {
         const detailsButton = card.querySelector(".details-btn");
-
         if (detailsButton) {
             detailsButton.addEventListener("click", function () {
                 openProductDetails(card);
@@ -1203,33 +445,21 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function closeProductDetails() {
-        if (modal) {
-            modal.classList.remove("open");
-        }
+        if (modal) modal.classList.remove("open");
     }
 
-    if (closeModalButton) {
-        closeModalButton.addEventListener(
-            "click",
-            closeProductDetails
-        );
-    }
-
+    if (closeModalButton) closeModalButton.addEventListener("click", closeProductDetails);
     if (modal) {
         modal.addEventListener("click", function (event) {
-            if (event.target === modal) {
-                closeProductDetails();
-            }
+            if (event.target === modal) closeProductDetails();
         });
     }
-
     document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") {
-            closeProductDetails();
-        }
+        if (event.key === "Escape") closeProductDetails();
     });
 
-    // Show all products when the page first opens.
     applyFilters();
 });
 </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<footer class="footer">
+    <div>
+        <strong>CyberMonday</strong> • Java 17, Jakarta Servlets 6.1, JSP, JDBC &amp; MySQL
+    </div>
+    <div>
+        Built by <strong>Team BroCode</strong> for GUVI HCL Hackathon Review 2
+    </div>
+</footer>
+
+<script>
+(function () {
+    const el = document.getElementById("dealCountdown");
+    if (!el) return;
+
+    function updateCountdown() {
+        const now = new Date();
+        const endOfDay = new Date(now);
+        endOfDay.setHours(23, 59, 59, 999);
+        const diffMs = Math.max(0, endOfDay.getTime() - now.getTime());
+        const hrs = String(Math.floor(diffMs / 3600000)).padStart(2, "0");
+        const mins = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2, "0");
+        const secs = String(Math.floor((diffMs % 60000) / 1000)).padStart(2, "0");
+        el.textContent = "Flash Sale ends in " + hrs + "h : " + mins + "m : " + secs + "s";
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+})();
+</script>
