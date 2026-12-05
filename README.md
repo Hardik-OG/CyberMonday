@@ -12,7 +12,7 @@
 
 ---
 
-## Table Of Contents
+## Table of Contents
 
 - [1. Project Overview & Problem Statement](#1-project-overview--problem-statement)
 - [2. Key Features](#2-key-features)
